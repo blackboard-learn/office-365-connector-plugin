@@ -28,6 +28,8 @@ import hudson.model.Job;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import jenkins.plugins.office365connector.model.Card;
+import jenkins.plugins.office365connector.transport.PostalCarrierMessage;
+import jenkins.plugins.office365connector.transport.SnsWorker;
 import jenkins.plugins.office365connector.workflow.StepParameters;
 import org.apache.commons.lang3.StringUtils;
 
@@ -111,11 +113,41 @@ public class Office365ConnectorWebhookNotifier {
 
     private void executeWorker(Webhook webhook, Card card) {
         try {
-            String url = run.getEnvironment(taskListener).expand(webhook.getUrl());
-            String data = gson.toJson(card == null ? null : card.toPaylod());
-            HttpWorker worker = new HttpWorker(url, data, webhook.getTimeout(), taskListener.getLogger());
+            String expandedTarget = run.getEnvironment(taskListener).expand(webhook.getUrl());
+            Object payload = card == null ? null : card.toPaylod();
+            Webhook.DescriptorImpl descriptor = webhook.getDescriptor();
+            if (descriptor.isSnsTransport()) {
+                String snsRegion = run.getEnvironment(taskListener).expand(StringUtils.defaultString(descriptor.getSnsRegion()));
+                String snsTopicArn = run.getEnvironment(taskListener).expand(StringUtils.defaultString(descriptor.getSnsTopicArn()));
+                String awsRoleArn = run.getEnvironment(taskListener).expand(StringUtils.defaultString(descriptor.getAwsRoleArn()));
+                String awsProfile = run.getEnvironment(taskListener).expand(StringUtils.defaultString(descriptor.getAwsProfile()));
+
+                if (StringUtils.isBlank(snsRegion)) {
+                    throw new IllegalArgumentException("SNS region is required when Postal Carrier transport is enabled.");
+                }
+                if (StringUtils.isBlank(snsTopicArn)) {
+                    throw new IllegalArgumentException("SNS topic ARN is required when Postal Carrier transport is enabled.");
+                }
+
+                String wrappedMessage = gson.toJson(new PostalCarrierMessage(expandedTarget, payload));
+                SnsWorker worker = new SnsWorker(
+                        snsTopicArn,
+                        snsRegion,
+                        StringUtils.trimToNull(awsRoleArn),
+                        StringUtils.trimToNull(awsProfile),
+                        wrappedMessage,
+                        taskListener.getLogger());
+                worker.submit();
+                return;
+            }
+
+            String data = gson.toJson(payload);
+            HttpWorker worker = new HttpWorker(expandedTarget, data, webhook.getTimeout(), taskListener.getLogger());
             worker.submit();
         } catch (IOException | InterruptedException | RejectedExecutionException e) {
+            log(String.format("Failed to notify webhook: %s", webhook.getName()));
+            e.printStackTrace(taskListener.getLogger());
+        } catch (IllegalArgumentException e) {
             log(String.format("Failed to notify webhook: %s", webhook.getName()));
             e.printStackTrace(taskListener.getLogger());
         }

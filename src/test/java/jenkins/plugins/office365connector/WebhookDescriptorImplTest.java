@@ -13,6 +13,7 @@ import java.io.File;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -138,5 +139,51 @@ class WebhookDescriptorImplTest {
 
         // then
         assertThat(result, equalTo(FormValidation.ok()));
+    }
+
+    @Test
+    void getTransportType_DefaultsToWebhook() {
+        assertThat(descriptor.getTransportType(), equalTo("WEBHOOK"));
+    }
+
+    @Test
+    void transportSettings_RoundTrip() {
+        descriptor.setTransportType("SNS");
+        descriptor.setSnsRegion("us-east-1");
+        descriptor.setSnsTopicArn("arn:aws:sns:us-east-1:123456789012:topic");
+        descriptor.setAwsRoleArn("arn:aws:iam::123456789012:role/test-role");
+        descriptor.setAwsProfile("my-profile");
+
+        assertThat(descriptor.getTransportType(), equalTo("SNS"));
+        assertThat(descriptor.getSnsRegion(), equalTo("us-east-1"));
+        assertThat(descriptor.getSnsTopicArn(), equalTo("arn:aws:sns:us-east-1:123456789012:topic"));
+        assertThat(descriptor.getAwsRoleArn(), equalTo("arn:aws:iam::123456789012:role/test-role"));
+        assertThat(descriptor.getAwsProfile(), equalTo("my-profile"));
+    }
+
+    @Test
+    void doCheckSnsRegion_ValidatesFormat() {
+        assertThat(descriptor.doCheckSnsRegion("us-east-1"), equalTo(FormValidation.ok()));
+        assertThat(descriptor.doCheckSnsRegion("not-a-region").kind, equalTo(FormValidation.Kind.ERROR));
+    }
+
+    @Test
+    void doCheckSnsTopicArn_ValidatesFormat() {
+        assertThat(descriptor.doCheckSnsTopicArn("arn:aws:sns:us-east-1:123456789012:topic"), equalTo(FormValidation.ok()));
+        assertThat(descriptor.doCheckSnsTopicArn("arn:aws:iam::123456789012:role/abc").kind, equalTo(FormValidation.Kind.ERROR));
+    }
+
+    @Test
+    void doTestAwsConnection_OnNonSnsTransport_ReturnsWarning() {
+        FormValidation result = descriptor.doTestAwsConnection("WEBHOOK", "us-east-1", "", "");
+        assertThat(result.kind, equalTo(FormValidation.Kind.WARNING));
+        assertThat(result.getMessage(), containsString("Switch transport"));
+    }
+
+    @Test
+    void doTestAwsConnection_OnMissingRegion_ReturnsError() {
+        FormValidation result = descriptor.doTestAwsConnection("SNS", "", "", "");
+        assertThat(result.kind, equalTo(FormValidation.Kind.ERROR));
+        assertThat(result.getMessage(), containsString("region is required"));
     }
 }
