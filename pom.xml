@@ -35,6 +35,7 @@
         <hpi.strictBundledArtifacts>true</hpi.strictBundledArtifacts>
         <ban-junit4-imports.skip>false</ban-junit4-imports.skip>
         <ban-commons-lang-2.skip>false</ban-commons-lang-2.skip>
+        <aws.java.sdk2.plugin.version>2.42.33-70.vd69c0763fa_60</aws.java.sdk2.plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -92,6 +93,21 @@
         <dependency>
             <groupId>org.jenkins-ci.plugins.workflow</groupId>
             <artifactId>workflow-step-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.jenkins.plugins.aws-java-sdk2</groupId>
+            <artifactId>aws-java-sdk2-core</artifactId>
+            <version>${aws.java.sdk2.plugin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jenkins.plugins.aws-java-sdk2</groupId>
+            <artifactId>aws-java-sdk2-sns</artifactId>
+            <version>${aws.java.sdk2.plugin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jenkins.plugins.aws-java-sdk2</groupId>
+            <artifactId>aws-java-sdk2-sso</artifactId>
+            <version>${aws.java.sdk2.plugin.version}</version>
         </dependency>
         <dependency>
             <groupId>commons-validator</groupId>
