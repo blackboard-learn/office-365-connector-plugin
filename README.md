@@ -60,10 +60,11 @@ When global transport is set to **Postal Carrier (AWS SNS)**, the plugin publish
 - Optional AWS Role ARN (assume role)
 - Optional AWS Profile (local development)
 
-The plugin declares Jenkins dependencies on `aws-java-sdk2-core` and `aws-java-sdk2-sns`.
+The plugin declares Jenkins dependencies on `aws-java-sdk2-core`, `aws-java-sdk2-sns`, and `aws-java-sdk2-sso`.
 
 The job/pipeline `url` (or `webhookUrl` in pipeline step) is treated as the Teams `channel` in the SNS payload.
-Card content and Jenkinsfile step parameters remain unchanged.
+Adaptive Card format is enabled by default; set `adaptiveCards: false` to use legacy Message Card format.
+Card content and Jenkinsfile step parameters otherwise remain unchanged.
 
 ## Examples
 

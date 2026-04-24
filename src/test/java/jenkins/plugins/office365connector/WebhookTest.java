@@ -284,6 +284,12 @@ class WebhookTest {
     }
 
     @Test
+    void isAdaptiveCards_DefaultsToTrue() {
+        Webhook webhook = new Webhook("someUrl");
+        assertThat(webhook.isAdaptiveCards(), is(true));
+    }
+
+    @Test
     void getMacros_ReturnsMacros() {
 
         // given

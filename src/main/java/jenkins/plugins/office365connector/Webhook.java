@@ -55,7 +55,7 @@ public class Webhook extends AbstractDescribableImpl<Webhook> {
 
     private int timeout;
 
-    private boolean adaptiveCards;
+    private boolean adaptiveCards = true;
 
     private List<Macro> macros = Collections.emptyList();
 
