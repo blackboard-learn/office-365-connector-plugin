@@ -49,6 +49,12 @@ class Office365ConnectorSendStepTest {
     }
 
     @Test
+    void Office365ConnectorSendStep_DefaultsAdaptiveCardsToTrue() {
+        Office365ConnectorSendStep step = new Office365ConnectorSendStep("http://example.test");
+        assertThat(step.isAdaptiveCards(), equalTo(true));
+    }
+
+    @Test
     void getMessage_ReturnsMessage() {
 
         // given

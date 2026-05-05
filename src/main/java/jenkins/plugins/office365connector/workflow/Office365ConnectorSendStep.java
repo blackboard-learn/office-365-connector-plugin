@@ -31,7 +31,7 @@ public class Office365ConnectorSendStep extends Step {
     private String status;
     private List<FactDefinition> factDefinitions;
     private String color;
-    private boolean adaptiveCards;
+    private boolean adaptiveCards = true;
 
     @DataBoundConstructor
     public Office365ConnectorSendStep(String webhookUrl) {

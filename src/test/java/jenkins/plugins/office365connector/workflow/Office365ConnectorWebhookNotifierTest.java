@@ -13,6 +13,7 @@ import jenkins.plugins.office365connector.Webhook;
 import jenkins.plugins.office365connector.WebhookJobProperty;
 import jenkins.plugins.office365connector.helpers.ReflectionHelper;
 import jenkins.plugins.office365connector.helpers.WebhookBuilder;
+import jenkins.plugins.office365connector.transport.SnsWorker;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,7 @@ class Office365ConnectorWebhookNotifierTest extends AbstractTest {
     private TaskListener taskListener;
     private Job job;
     private MockedStatic<Jenkins> staticJenkins;
+    private Webhook.DescriptorImpl mockDescriptor;
 
     @BeforeEach
     void setUp() {
@@ -53,8 +55,9 @@ class Office365ConnectorWebhookNotifierTest extends AbstractTest {
 
         mockEnvironment();
 
-        Webhook.DescriptorImpl mockDescriptor = mock(Webhook.DescriptorImpl.class);
+        mockDescriptor = mock(Webhook.DescriptorImpl.class);
         when(mockDescriptor.getName()).thenReturn("test");
+        when(mockDescriptor.isSnsTransport()).thenReturn(false);
 
         Jenkins jenkins = mock(Jenkins.class);
         staticJenkins = mockStatic(Jenkins.class);
@@ -153,6 +156,28 @@ class Office365ConnectorWebhookNotifierTest extends AbstractTest {
 
             // then
             assertEquals(1, cardBuilderConstruction.constructed().size());
+        }
+    }
+
+    @Test
+    void sendBuildCompletedNotification_OnSnsTransport_UsesSnsWorker() throws Exception {
+        Office365ConnectorWebhookNotifier notifier = new Office365ConnectorWebhookNotifier(run, taskListener);
+        setWebhookToJob(WebhookBuilder.sampleWebhookWithAllStatuses());
+        when(mockDescriptor.isSnsTransport()).thenReturn(true);
+        when(mockDescriptor.getSnsRegion()).thenReturn("us-east-1");
+        when(mockDescriptor.getSnsTopicArn()).thenReturn("arn:aws:sns:us-east-1:123456789012:topic");
+        when(mockDescriptor.getAwsRoleArn()).thenReturn(null);
+        when(mockDescriptor.getAwsProfile()).thenReturn(null);
+        when(run.getEnvironment(taskListener).expand("us-east-1")).thenReturn("us-east-1");
+        when(run.getEnvironment(taskListener).expand("arn:aws:sns:us-east-1:123456789012:topic"))
+                .thenReturn("arn:aws:sns:us-east-1:123456789012:topic");
+        when(run.getEnvironment(taskListener).expand("")).thenReturn("");
+
+        try (MockedConstruction<CardBuilder> cardBuilderConstruction = mockConstruction(CardBuilder.class);
+             MockedConstruction<SnsWorker> snsWorkerConstruction = mockConstruction(SnsWorker.class)) {
+            notifier.sendBuildCompletedNotification();
+            assertEquals(1, cardBuilderConstruction.constructed().size());
+            assertEquals(1, snsWorkerConstruction.constructed().size());
         }
     }
 

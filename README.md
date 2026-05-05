@@ -42,12 +42,29 @@ Plugin is used to send actionable messages in [Outlook](http://outlook.com), [Of
 ## Jenkins Instructions
 
 1. Install this plugin on your Jenkins server
-2. Configure it in your Jenkins job and add webhook URL obtained from office 365 connector.
+2. Configure it in your Jenkins job and add the target URL.
+   - In **Legacy Webhook (HTTP)** transport, use an Office 365 connector webhook URL.
+   - In **Postal Carrier (AWS SNS)** transport, use a Microsoft Teams channel URL.
 
 The plugin can also be configured through global settings under Jenkins -> Manage Jenkins -> Configure System.
 The values in the global settings will be used as default when using the plugin for a job.
 These settings can then be overridden in the job. Changing the values in the global settings will however not
 update any settings in an existing job.
+
+### Postal Carrier transport (AWS SNS)
+
+When global transport is set to **Postal Carrier (AWS SNS)**, the plugin publishes messages to SNS using:
+
+- AWS Region
+- SNS Topic ARN
+- Optional AWS Role ARN (assume role)
+- Optional AWS Profile (local development)
+
+The plugin declares Jenkins dependencies on `aws-java-sdk2-core`, `aws-java-sdk2-sns`, and `aws-java-sdk2-sso`.
+
+The job/pipeline `url` (or `webhookUrl` in pipeline step) is treated as the Teams `channel` in the SNS payload.
+Adaptive Card format is enabled by default; set `adaptiveCards: false` to use legacy Message Card format.
+Card content and Jenkinsfile step parameters otherwise remain unchanged.
 
 ## Examples
 
@@ -61,7 +78,7 @@ job('Example Job Name') {
             webhooks {
                 webhook {
                     name('Example Webhook Name')
-                    url('https://outlook.office.com/webhook/123456...')
+                    url('https://teams.microsoft.com/l/channel/...')
                     startNotification(false)
                     notifySuccess(true)
                     notifyAborted(false)
@@ -127,7 +144,7 @@ pipeline {
         office365ConnectorWebhooks([[
             name: 'Office 365',
             startNotification: true,
-            url: 'https://outlook.office.com/webhook/123456...'
+             url: 'https://teams.microsoft.com/l/channel/...'
         ]])
     }
 
@@ -147,7 +164,7 @@ pipeline {
 stage('Upload') {
     steps {
         // some instructions here
-        office365ConnectorSend webhookUrl: 'https://outlook.office.com/webhook/123456...',
+        office365ConnectorSend webhookUrl: 'https://teams.microsoft.com/l/channel/...',
             message: 'Application has been [deployed](https://uat.green.biz)',
             status: 'Success'
     }
@@ -171,7 +188,7 @@ pipeline {
 
     post {
         failure {
-            office365ConnectorSend webhookUrl: "https://outlook.office.com/webhook/123456...",
+            office365ConnectorSend webhookUrl: "https://teams.microsoft.com/l/channel/...",
                 factDefinitions: [[name: "fact1", template: "content of fact1"],
                                   [name: "fact2", template: "content of fact2"]]
         }
